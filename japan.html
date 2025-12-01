@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hangman: Japanese Era</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --accent:#3a2715;
+  --danger:#b52a3a;
+  --soft-green:#a8e6cf;
+  --soft-red:#ffb3b3;
+  --paper:#fff8e7;
+}
+
+/* Reset */
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Fredoka One';
+
+  background-image: url('assets/images/bg/japan.gif'); /* corrected path */
+  background-repeat: no-repeat;
+  background-position: center center;
+  background-size: cover;
+  background-attachment: fixed;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* App container */
+.app {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  height:100%;
+  padding:1vw;
+  box-sizing:border-box;
+}
+
+/* Main container */
+.container {
+  display:flex;
+  flex-direction:row;
+  align-items:stretch;
+  width:90%;
+  max-width:1600px;
+  height:90vh;
+  background-color: rgba(255, 255, 255, 0.178);
+  backdrop-filter: blur(5px);
+  border-radius:1.5vw;
+  box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+  overflow:hidden;
+  gap:2rem;
+  padding:1.5rem;
+  box-sizing:border-box;
+  margin: auto;
+}
+
+/* Panels */
+.left-panel {
+  flex: 0 0 50%;
+  max-width:30%;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  padding:1rem;
+  box-sizing:border-box;
+}
+
+.right-panel {
+  flex: 1 1 50%;
+  max-width:70%;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:1rem;
+  padding:1rem;
+  box-sizing:border-box;
+}
+
+/* Image */
+#hangmanImg {
+  width:100%;
+  height:auto;
+  max-height:70vh;
+  object-fit:contain;
+  user-select:none;
+  -webkit-user-drag:none;
+  will-change:transform;
+}
+
+/* Hint */
+#hint {
+  font-size:1.5vw;
+  color:#555;
+  margin-bottom:0.5vw;
+  text-align:center;
+}
+
+/* Word container */
+.word-container {
+  display: flex;
+  flex-wrap: wrap; /* letters wrap if they exceed container width */
+  justify-content: center;
+  gap: 2.5vw;
+  margin: 0.5vw 0;
+  font-size: 1.8vw; /* base size, will adjust dynamically in JS */
+  max-width: 100%;   /* ensure it doesn't overflow */
+  box-sizing: border-box;
+}
+
+.word-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.5vw;
+  margin: 0.5vw 0;
+  flex-wrap: nowrap; /* prevent wrapping inside row */
+}
+
+.letter-box {
+  width: 3.5vw;
+  height: 4vw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-bottom: 0.2vw solid #333;
+  text-transform: uppercase;
+  background: rgba(255,255,255,0.6);
+  border-radius: 0.5vw 0.5vw 0 0;
+  font-weight: 600;
+}
+
+.letter-box.space {
+  width: 3vw;
+  border-bottom: none;
+  background: transparent;
+  margin-right: 9vw;  /* space between words */
+}
+
+
+
+/* Keyboard */
+.keyboard {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:0.4vw;
+  margin:0.5vw 0 0.2vw;
+  padding-bottom:0.4vw;
+}
+
+.btn {
+  width:3.2vw;
+  height:3vw;
+  min-width:36px;
+  min-height:36px;
+  border-radius:0.5vw;
+  border:0.2vw solid #333;
+  background:#fffbf0;
+  box-shadow:0.3vw 0.3vw 0 #333;
+  cursor:pointer;
+  font-size:1vw;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  transition: all .14s ease;
+  padding:0;
+  line-height:1;
+}
+.btn:hover { transform:translate(-0.2vw,-0.2vw) scale(1.05); box-shadow:0.5vw 0.5vw 0 #333; }
+.btn:disabled { opacity:.5; cursor:not-allowed; transform:none; box-shadow:0.3vw 0.3vw 0 #333; }
+
+/* Exit / wider action buttons */
+.btn.exit {
+  width:11vw;
+  height:2.6vw;
+  min-width:120px;
+  min-height:36px;
+  margin-top:0.5vw;
+  border-color:var(--danger);
+  background:#ffe5e5;
+  box-shadow:0.3vw 0.3vw 0 var(--danger);
+}
+
+/* Game title */
+h1#gameTitle {
+  font-size:2.2vw;
+  color:var(--accent);
+  text-shadow:1px 1px #fff;
+  margin:0.5vw 0;
+  text-align:center;
+  animation: flash 1s infinite alternate;
+}
+
+/* Flash animation */
+@keyframes flash {
+  0% { opacity:1; }
+  50% { opacity:0.2; }
+  100% { opacity:1; }
+}
+
+/* Top icons */
+#topIcons { 
+  position:absolute; top:1vw; right:1vw; display:flex; gap:1vw; z-index:200; 
+}
+.icon-btn {
+  width:3vw; height:3vw; border-radius:0.5vw; border:none; background:#fffbf0;
+  box-shadow:0.3vw 0.3vw 0 #333; cursor:pointer; display:inline-flex; justify-content:center; align-items:center;
+  font-size:1.2vw;
+}
+
+/* Modals */
+.modal {
+  position:fixed;
+  top:0; left:0; width:100%; height:100%;
+  display:flex; justify-content:center; align-items:center;
+  background: rgba(0,0,0,0.56);
+  opacity:0; visibility:hidden; transition:opacity .25s ease;
+  z-index:900;
+}
+.modal.show{ 
+  opacity:1; 
+  visibility:visible;
+ }
+
+.modal-content{
+  background:var(--paper);
+  padding:1vw;
+  border-radius:1vw;
+  max-width:480px; width:90%;
+  text-align:center;
+  transform:translateY(-3vw);
+  transition: transform .28s ease;
+  font-size: 1.1rem;
+  line-height: 1.4;
+}
+.modal.show .modal-content{ 
+  transform:translateY(0); 
+}
+
+.modal h2{ 
+  margin:0 0 1rem; 
+  font-size:1.4rem; 
+}
+
+.modal p{ 
+  margin:0.5rem 0; 
+  color:#333; 
+  font-size:1rem;
+  line-height:1.5;
+}
+
+.button-group{  
+  display:flex; 
+  justify-content:center; 
+  gap:0.5rem; 
+  margin-top:1rem; 
+  flex-wrap:wrap;
+}
+
+.btn-confirm{ 
+  background:var(--soft-green); 
+  border:0.2vw solid #388e3c; 
+  color:#222; 
+  width:8vw; 
+  height:3vw; 
+  min-width:110px;
+  min-height:36px;
+  border-radius:0.5vw; 
+  box-shadow:0.3vw 0.3vw 0 #333; 
+  cursor:pointer; 
+}
+
+.btn-decline{ 
+  background:var(--soft-red); 
+  border:0.2vw solid var(--danger); 
+  color:#222; 
+  width:8vw; 
+  height:3vw;
+  min-width:110px;
+  min-height:36px;
+  border-radius:0.5vw;
+  box-shadow:0.3vw 0.3vw 0 #333;
+  cursor:pointer;
+}
+
+/* level iconsss ---------------------------- */
+#levelIconsContainer {
+  position: absolute;
+  top: 1vw;
+  right: 10vw; /* a bit left from music/home icons */
+  display: flex;
+  gap: 0.5vw;
+  z-index: 200;
+}
+
+.level-icon {
+  width: 2.5vw;
+  height: 2.5vw;
+  border-radius: 50%;
+  border: 2px solid #333;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  background: radial-gradient(circle,
+  #bc002d 0%,
+  #bc002d 30%,
+  #ffffff 31%,
+  #ffffff 100%
+);
+
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  transition: transform 0.2s;
+}
+.level-icon.completed {
+  transform: scale(1.2);
+  box-shadow: 0 3px 6px rgba(0,0,0,0.5);
+}
+.level-icon.current {
+  border-color: #FFD700;
+  box-shadow: 0 0 10px #FFD700;
+}
+
+.modal-content{
+  position:relative; 
+  padding:2rem 4rem;
+}
+
+
+/* Responsive Breakpoints */
+/* Medium screens (tablets) — 35:65 ratio */
+@media (max-width: 1080px) {
+  .left-panel {
+    flex: 0 0 35%;
+  }
+  .right-panel {
+    flex: 0 0 65%;
+  }
+}
+
+/* Smaller screens (mobile) — stack vertically */
+@media (max-width: 768px) {
+  .container {
+    flex-direction: column; /* stack panels */
+    align-items: center;
+    justify-content: center;
+    height: auto;
+  }
+  .left-panel, .right-panel {
+    flex: 1 1 100%; /* full width */
+    max-width: 100%;
+  }
+
+  #hangmanImg {
+    max-width: 300px;
+    max-height: 50vh;
+  }
+  #hangmanImg {
+    max-width: 200px;
+    max-height: 30vh;
+  }
+}
+
+@media(max-width:480px){
+  .modal-content { max-width:95%; padding:1rem; }
+  .modal h2 { font-size:1.2rem; }
+  .modal p { font-size:1rem; }
+  .button-group { gap:0.3rem; flex-direction:column; }
+  .btn-confirm, .btn-decline { width:100%; min-width:unset; }
+
+  #hangmanImg {
+    max-width: 150px;
+    max-height: 25vh;
+  }
+}
+
+/* Confetti canvas */
+#confettiCanvas { position:fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index:920; }
+
+/* Soft shake animation */
+@keyframes softShake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-5px); }
+  100% { transform: translateX(0); }
+}
+.soft-shake { animation: softShake 0.3s ease; }
+</style>
+</head>
+<body>
+<div class="app">
+  
+  <div class="container" role="application" aria-label="Hangman Spain Era">
+
+    <div class="left-panel">
+
+      <img id="hangmanImg" src="assets/images/stickman/stage1.png" alt="Hangman stage" />
+    </div>
+
+    <div class="right-panel">
+      <div id="levelDisplay">Level: 1</div>
+      <div id="hint" aria-live="polite">Hint: —</div>
+      <div class="word-container" id="wordContainer" aria-live="polite"></div>
+      <div class="keyboard" id="keyboard" aria-label="On-screen keyboard"></div>
+      <h1 id="gameTitle">Japanese Era Hangman</h1>
+    </div>
+
+  </div>
+</div>
+
+<div id="levelIconsContainer" aria-label="Level progress">
+  <!-- 15 icons will be generated by JS -->
+</div>
+
+<div id="topIcons">
+  <button id="musicToggle" class="icon-btn" title="Toggle Music">🔇</button>
+  <button id="homeIcon" class="icon-btn" title="Home">🏠</button>
+</div>
+
+<!-- Instruction Carousel Modal -->
+<div id="instructionModal" class="modal show" role="dialog" aria-modal="true">
+  <div class="modal-content" style="position:relative;">
+    <!-- Page Title & Content -->
+    <h2 id="carouselTitle">📝 Japanese Era Hangman</h2>
+    <div id="carouselContent">
+      <p><strong></strong> </p>
+    </div>
+
+    <!-- Start Game Button -->
+    <div style="display:flex; justify-content:center; margin-top:1rem;">
+      <button id="startBtn" class="btn-confirm">Start Game</button>
+    </div>
+
+    <!-- Side Navigation Buttons -->
+    <button id="prevBtn" class="btn-decline" style="position:absolute; top:50%; left:-60px; transform:translateY(-50%);">◀</button>
+    <button id="nextBtn" class="btn-confirm" style="position:absolute; top:50%; right:-60px; transform:translateY(-50%);">▶</button>
+  </div>
+</div>
+
+
+<!-- Win Modal -->
+<div id="winModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-content">
+    <h2>🎉 You Won!</h2>
+    <p id="winTrivia"></p>
+    <div class="button-group">
+      <button id="winRetryBtn" class="btn-confirm">Next Level</button>
+    </div>
+  </div>
+</div>
+
+<!-- Lose Modal -->
+<div id="loseModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-content">
+    <h2>💀 You Lost</h2>
+    <p>Try again and test your knowledge!</p>
+    <div class="button-group">
+      <button id="loseHomeBtn" class="btn-decline">Go Home</button>
+      <button id="retryBtn" class="btn-confirm">Retry Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- Exit Modal -->
+<div id="exitModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-content">
+    <h2>⚠️ Are you sure?</h2>
+    <p>If you go back to home, your current game progress will be lost.</p>
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:12px;">
+      <button id="confirmExitBtn" class="btn-confirm">Go Home</button>
+      <button id="cancelExitBtn" class="btn-decline">Resume</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCOREEBAORD-------- -->
+<div id="scoreboardModal" class="modal" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="modal-content">
+    <h2>🏆 Scoreboard</h2>
+    <p id="scoreboardContent"></p>
+    <div class="button-group">
+      <button id="scoreboardPlayAgainBtn" class="btn-confirm">Play Again</button>
+      <button id="scoreboardCloseBtn" class="btn-confirm">Home</button>
+    </div>
+  </div>
+</div>
+
+
+<canvas id="confettiCanvas"></canvas>
+<audio id="bgMusic" src="assets/audio/wap.mp3" preload="auto" loop></audio>
+
+<script src="js/japan.js">
+
+</script>
+
+</body>
+</html>

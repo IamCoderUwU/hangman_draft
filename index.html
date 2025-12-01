@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Hangman: PH History</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+
+
+<style>
+/* -------------------------------------------
+   RESET & GLOBAL
+------------------------------------------- */
+* { box-sizing: border-box; }
+
+body, html {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Fredoka One', cursive;
+  background: #f0e7db;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* -------------------------------------------
+   UNIVERSAL SCREEN WRAPPER
+------------------------------------------- */
+.screen {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+  flex-direction: column;
+}
+
+.screen.active {
+  opacity: 1;
+  pointer-events: all;
+}
+
+/* -------------------------------------------
+   LOADING SCREEN
+------------------------------------------- */
+.progress-bar-container {
+  position: absolute;
+  bottom: 10%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 50%;
+  text-align: center;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 20px;
+  border: 3px solid #333;
+  border-radius: 15px;
+  background: white;
+  overflow: hidden;
+  margin-bottom: 15px;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0;
+  background: #3a2715;
+  transition: width 0.3s ease;
+}
+
+#loadingLabel {
+  font-size: 1.2rem;
+  color: #3a2715;
+  margin-bottom: 10px;
+}
+
+/* Tap anywhere text - initially invisible but occupies space */
+#tapText {
+  font-size: 0.9rem;
+  color: #555;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+#tapText.show {
+  opacity: 1;
+}
+
+/* -------------------------------------------
+     SPLASH SCREEN
+-------------------------------------------*/
+/* Splash titles - responsive and centered */
+#splashScreen .splash-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;  /* vertical centering */
+  align-items: center;      /* horizontal centering */
+  height: 100%;             /* full screen */
+  text-align: center;
+  gap: 1rem;                /* space between main and sub title */
+  padding: 0;               /* remove extra padding for perfect centering */
+}
+
+#splashScreen .splash-title-main {
+  font-size: min(4rem, 3vw);
+  color: #3a2715;
+  text-shadow: 2px 2px #fff;
+  line-height: 1.1;
+  max-width: 90%;
+  word-wrap: break-word;
+}
+
+#splashScreen .splash-title-sub {
+  font-size: min(2rem, 1.5vw);
+  color: #3a2715;
+  text-shadow: 1px 1px #fff;
+  line-height: 1.2;
+  max-width: 90%;
+  word-wrap: break-word;
+}
+
+/* Mobile adjustments */
+@media (max-width: 1024px) {
+  #splashScreen .splash-title-main { font-size: 10vw; }
+  #splashScreen .splash-title-sub  { font-size: 6vw; }
+}
+@media (max-width: 768px) {
+  #splashScreen .splash-title-main { font-size: 12vw; }
+  #splashScreen .splash-title-sub  { font-size: 7vw; }
+}
+@media (max-width: 480px) {
+  #splashScreen .splash-title-main { font-size: 14vw; }
+  #splashScreen .splash-title-sub  { font-size: 8vw; }
+}
+@media (max-width: 360px) {
+  #splashScreen .splash-title-main { font-size: 16vw; }
+  #splashScreen .splash-title-sub  { font-size: 9vw; }
+}
+
+/* -------------------------------------------
+   HOME SCREEN
+------------------------------------------- */
+.container {
+  width: 90%;
+  max-width: 800px;
+  padding: 50px 30px;
+  background: rgba(255,255,255,0.85);
+  border-radius: 20px;
+  border: 4px dashed #333;
+  box-shadow: 5px 5px 0 #333;
+  text-align: center;
+  animation: floatIn 1s ease;
+}
+
+.container h1 {
+  font-size: 2rem;
+  margin-bottom: 30px;
+}
+
+/* HOME buttons */
+.btn {
+  width: 50%;
+  padding: 10px 0;
+  margin: 12px auto;
+  font-size: 1.1rem;
+  border: 3px solid #333;
+  border-radius: 12px;
+  background: #fffbf0;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #333;
+  transition: 0.2s ease;
+  display: block;
+}
+
+.btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 #333;
+}
+
+.btn.exit {
+  border-color: #b52a3a;
+  background: #ffe5e5;
+  box-shadow: 3px 3px 0 #b52a3a;
+}
+
+.btn.exit:hover {
+  box-shadow: 5px 5px 0 #b52a3a;
+}
+
+/* -------------------------------------------
+   TOP-RIGHT ICON STYLING (MATCH SPAIN ERA)
+------------------------------------------- */
+#topIcons {
+  position: fixed;
+  top: 1vw;
+  right: 1vw;
+  display: flex;
+  gap: 1vw;
+  z-index: 9999;
+}
+
+.icon-btn {
+  width: 3vw;
+  height: 3vw;
+  min-width: 45px;
+  min-height: 45px;
+  border-radius: 0.5vw;
+  border: none;
+  background: #fffbf0;
+  box-shadow: 0.3vw 0.3vw 0 #333;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 1.3vw;
+}
+
+
+
+</style>
+</head>
+<body>
+
+<!-- MUSIC -->
+<audio id="bgMusic" src="assets/audio/wap.mp3" preload="auto" loop></audio>
+
+<!-- -------------------------------------------
+     LOADING SCREEN
+------------------------------------------- -->
+<div id="loadingScreen" class="screen active">
+  <div class="progress-bar-container">
+    <div class="progress-bar">
+      <div class="progress-fill"></div>
+    </div>
+    <p id="loadingLabel">Loading Hangman...</p>
+    <p id="tapText">Tap anywhere to continue</p>
+  </div>
+</div>
+
+<!-- -------------------------------------------
+     SPLASH SCREEN
+------------------------------------------- -->
+<div id="splashScreen" class="screen">
+  <div class="splash-container">
+    <div class="splash-title-main">HANGMAN: PHILIPPINE HISTORY EDITION</div>
+    <div class="splash-title-sub">BSIT 4A 2025</div>
+  </div>
+</div>
+
+<!-- -------------------------------------------
+     HOME SCREEN
+------------------------------------------- -->
+<div id="homeScreen" class="screen">
+  <div id="topIcons">
+    <button id="homeMusicToggle" class="icon-btn">🎵</button>
+  </div>
+  
+  <div class="container">
+    <h1>Hangman: PH History Edition</h1>
+    <button class="btn" id="spainBtn">Spain Era</button>
+    <button class="btn" id="americaBtn">American Era</button>
+    <button class="btn" id="japanBtn">Japanese Era</button>
+    <button class="btn exit" id="exitBtn">Exit</button>
+  </div>
+</div>
+
+<script>
+/* Elements */
+const loadingScreen = document.getElementById("loadingScreen");
+const splashScreen  = document.getElementById("splashScreen");
+const homeScreen    = document.getElementById("homeScreen");
+const progressFill  = document.querySelector(".progress-fill");
+const tapText       = document.getElementById("tapText");
+const bgMusic       = document.getElementById("bgMusic");
+const musicBtn      = document.getElementById("homeMusicToggle");
+
+let musicEnabled = true;
+let musicStarted = false;
+
+/* ---------------------------------------------------
+   MUSIC STARTS ON FIRST TAP ANYWHERE
+--------------------------------------------------- */
+function startMusicOnce() {
+  if (!musicStarted) {
+    bgMusic.volume = 1;
+    bgMusic.play().catch(() => {});
+    musicStarted = true;
+  }
+}
+
+document.body.addEventListener("touchstart", startMusicOnce, { once: true });
+document.body.addEventListener("mousedown", startMusicOnce, { once: true });
+
+/* ---------------------------------------------------
+   SMOOTH LOADING PROGRESS → TAP → SPLASH → HOME
+--------------------------------------------------- */
+let progress = 0;
+
+function smoothProgress() {
+  if (progress < 100) {
+    progress += 0.5;
+    progressFill.style.width = progress + "%";
+    requestAnimationFrame(smoothProgress);
+  } else {
+    tapText.classList.add("show");
+    document.body.addEventListener("click", () => {
+      loadingScreen.classList.remove("active");
+      splashScreen.classList.add("active");
+
+      setTimeout(() => {
+        splashScreen.classList.remove("active");
+        homeScreen.classList.add("active");
+      }, 5000);
+    }, { once: true });
+  }
+}
+
+smoothProgress();
+
+/* ---------------------------------------------------
+   MUSIC TOGGLE BUTTON
+--------------------------------------------------- */
+musicBtn.addEventListener("click", () => {
+  musicEnabled = !musicEnabled;
+
+  if (musicEnabled) {
+    musicBtn.textContent = "🎵";
+    bgMusic.play().catch(() => {});
+  } else {
+    musicBtn.textContent = "🔇";
+    bgMusic.pause();
+  }
+});
+
+/* ---------------------------------------------------
+   NAVIGATION BUTTONS
+--------------------------------------------------- */
+document.getElementById("spainBtn").addEventListener("click", () => {
+  bgMusic.pause();
+  window.location.href = "spain.html";
+});
+document.getElementById("americaBtn").addEventListener("click", () => {
+  bgMusic.pause();
+  window.location.href = "america.html";
+});
+document.getElementById("japanBtn").addEventListener("click", () => {
+  bgMusic.pause();
+  window.location.href = "japan.html";
+});
+document.getElementById("exitBtn").addEventListener("click", () => {
+  bgMusic.pause();
+  window.location.href = "index.html";
+});
+
+// Keep previous skip loading logic
+if(localStorage.getItem('skipLoading') === 'true'){
+  loadingScreen.classList.remove('active');
+  splashScreen.classList.remove('active');
+  homeScreen.classList.add('active');
+  localStorage.removeItem('skipLoading');
+}
+</script>
+
+</body>
+</html>
